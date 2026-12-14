@@ -1,0 +1,51 @@
+from datetime import datetime
+from telegram import Update
+from telegram.ext import ContextTypes
+
+
+async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Welcome the user and display their Telegram ID."""
+    user = update.effective_user
+    chat_id = update.effective_chat.id
+
+    welcome_text = (
+        f"Hello {user.first_name}! Welcome to Smart Attendance Tracker Bot.\n\n"
+        "I will help you manage your college timetable, prompt you for attendance "
+        "after each lecture, and track your attendance percentages.\n\n"
+        f"Your Telegram User ID: {user.id}\n"
+        f"Your Chat ID: {chat_id}\n\n"
+        "Send /help to see available commands."
+    )
+    await update.message.reply_text(welcome_text)
+
+
+async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """List all currently available bot commands."""
+    help_text = (
+        "Available Commands:\n\n"
+        "/start - Start the bot and view your Telegram ID\n"
+        "/help - Show this list of commands\n"
+        "/status - Check if the bot is running and verify its local clock\n\n"
+        "More commands (timetable, attendance, reports) will be added in upcoming steps."
+    )
+    await update.message.reply_text(help_text)
+
+
+async def status_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Confirm the bot is active and show the current system date and time."""
+    now = datetime.now()
+    formatted_time = now.strftime("%A, %d %b %Y | %I:%M %p")
+
+    status_text = (
+        "Bot Status: Running\n"
+        f"Current Local Time: {formatted_time}\n\n"
+        "Make sure this time matches your actual local clock before we set up scheduled lectures."
+    )
+    await update.message.reply_text(status_text)
+
+
+async def unknown_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    """Handle unrecognized slash commands gracefully."""
+    await update.message.reply_text(
+        "Sorry, I did not recognize that command. Send /help to see what I can do."
+    )

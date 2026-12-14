@@ -1,0 +1,14 @@
+# Virtual environment
+venv/
+.venv/
+
+# Environment variables (contains secret API token)
+.env
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Local SQLite database and generated exports
+*.db
+exports/
