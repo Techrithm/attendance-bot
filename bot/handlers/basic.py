@@ -23,10 +23,16 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
     """List all currently available bot commands."""
     help_text = (
         "Available Commands:\n\n"
+        "General:\n"
         "/start - Start the bot and view your Telegram ID\n"
         "/help - Show this list of commands\n"
         "/status - Check if the bot is running and verify its local clock\n\n"
-        "More commands (timetable, attendance, reports) will be added in upcoming steps."
+        "Timetable Management:\n"
+        "/timetable - View your weekly timetable\n"
+        "/addlecture - Add a new lecture step by step\n"
+        "/editlecture - Edit an existing lecture\n"
+        "/deletelecture - Remove a lecture from your timetable\n"
+        "/cancel - Cancel an ongoing add/edit action"
     )
     await update.message.reply_text(help_text)
 

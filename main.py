@@ -5,6 +5,7 @@ from telegram import BotCommand
 from telegram.ext import (
     Application,
     ApplicationBuilder,
+    CallbackQueryHandler,
     CommandHandler,
     MessageHandler,
     filters,
@@ -15,6 +16,13 @@ from bot.handlers.basic import (
     start_command,
     status_command,
     unknown_command,
+)
+from bot.handlers.timetable import (
+    delete_lecture_callback,
+    delete_lecture_command,
+    get_add_lecture_handler,
+    get_edit_lecture_handler,
+    view_timetable,
 )
 
 logging.basicConfig(
@@ -30,6 +38,11 @@ async def post_init(application: Application) -> None:
         BotCommand("start", "Start the bot and view your ID"),
         BotCommand("help", "Show available commands"),
         BotCommand("status", "Check bot status and local time"),
+        BotCommand("timetable", "View your weekly timetable"),
+        BotCommand("addlecture", "Add a new lecture"),
+        BotCommand("editlecture", "Edit an existing lecture"),
+        BotCommand("deletelecture", "Delete a lecture"),
+        BotCommand("cancel", "Cancel current action"),
     ]
     await application.bot.set_my_commands(commands)
     logger.info("Telegram command menu registered.")
@@ -47,12 +60,23 @@ def main() -> None:
 
     app = ApplicationBuilder().token(bot_token).post_init(post_init).build()
 
-    # Register specific command handlers first
+    # Basic commands
     app.add_handler(CommandHandler("start", start_command))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("status", status_command))
 
-    # Register fallback handler LAST so it only catches unrecognized commands
+    # Timetable handlers
+    app.add_handler(get_add_lecture_handler())
+    app.add_handler(get_edit_lecture_handler())
+    app.add_handler(CommandHandler("timetable", view_timetable))
+    app.add_handler(CommandHandler("deletelecture", delete_lecture_command))
+    app.add_handler(
+        CallbackQueryHandler(
+            delete_lecture_callback, pattern=r"^(del_lec_\d+|del_cancel)$"
+        )
+    )
+
+    # Fallback handler MUST remain last
     app.add_handler(MessageHandler(filters.COMMAND, unknown_command))
 
     logger.info("Bot is starting... Press Ctrl+C to stop.")
