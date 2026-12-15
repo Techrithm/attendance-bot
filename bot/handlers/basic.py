@@ -1,12 +1,19 @@
 from datetime import datetime
 from telegram import Update
 from telegram.ext import ContextTypes
+from database.db import upsert_user
 
 
 async def start_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     """Welcome the user and display their Telegram ID."""
     user = update.effective_user
     chat_id = update.effective_chat.id
+
+    upsert_user(
+        user_id=user.id,
+        chat_id=chat_id,
+        first_name=user.first_name or "",
+    )
 
     welcome_text = (
         f"Hello {user.first_name}! Welcome to Smart Attendance Tracker Bot.\n\n"

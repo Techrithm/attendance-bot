@@ -25,11 +25,16 @@ from bot.handlers.timetable import (
     view_timetable,
 )
 
+from database.db import init_db
+
 logging.basicConfig(
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     level=logging.INFO,
 )
 logger = logging.getLogger(__name__)
+
+# Suppress HTTPX request URLs to prevent bot token exposure
+logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 async def post_init(application: Application) -> None:
@@ -57,6 +62,9 @@ def main() -> None:
         raise ValueError(
             "BOT_TOKEN is missing or still set to the placeholder in your .env file."
         )
+
+    init_db()
+    logger.info("SQLite database initialized.")
 
     app = ApplicationBuilder().token(bot_token).post_init(post_init).build()
 
