@@ -40,11 +40,15 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         "/editlecture - Edit an existing lecture\n"
         "/deletelecture - Remove a lecture from your timetable\n"
         "/cancel - Cancel an ongoing add/edit action\n\n"
-        "Attendance & Analytics:\n"
+        "Attendance & History:\n"
         "/today - View today's lectures and attendance status\n"
+        "/history - View recent attendance records (e.g., /history 20)\n"
+        "/editattendance - Update or delete a past attendance record\n"
+        "/holiday - Mark today (or YYYY-MM-DD) as a holiday / cancelled\n"
+        "/setdeadline - Set auto-absent deadline in minutes\n\n"
+        "Analytics:\n"
         "/report - View overall and subject-wise attendance analytics\n"
         "/monthly - View monthly summary (e.g., /monthly or /monthly 2026-12)\n"
-        "/setdeadline - Set auto-absent deadline in minutes\n"
         "/settarget - Set required attendance percentage (default 75%)"
     )
     await update.message.reply_text(help_text)

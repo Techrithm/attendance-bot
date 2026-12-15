@@ -19,6 +19,10 @@ from bot.handlers.analytics import (
 )
 from bot.handlers.attendance import (
     attendance_button_callback,
+    edit_attendance_callback,
+    edit_attendance_command,
+    history_command,
+    holiday_command,
     set_deadline_command,
     today_command,
 )
@@ -59,6 +63,9 @@ async def post_init(application: Application) -> None:
         BotCommand("editlecture", "Edit an existing lecture"),
         BotCommand("deletelecture", "Delete a lecture"),
         BotCommand("today", "View today's lectures and attendance"),
+        BotCommand("history", "View recent attendance history"),
+        BotCommand("editattendance", "Edit or delete a past attendance record"),
+        BotCommand("holiday", "Mark today or a date as holiday/cancelled"),
         BotCommand("report", "View attendance percentages and analytics"),
         BotCommand("monthly", "View monthly attendance summary"),
         BotCommand("setdeadline", "Set auto-absent deadline in minutes"),
@@ -100,18 +107,29 @@ def main() -> None:
         )
     )
 
-    # Attendance and analytics handlers
+    # Attendance, history, and holiday handlers
     app.add_handler(CommandHandler("today", today_command))
-    app.add_handler(CommandHandler("report", report_command))
-    app.add_handler(CommandHandler("monthly", monthly_command))
+    app.add_handler(CommandHandler("history", history_command))
+    app.add_handler(CommandHandler("editattendance", edit_attendance_command))
+    app.add_handler(CommandHandler("holiday", holiday_command))
     app.add_handler(CommandHandler("setdeadline", set_deadline_command))
-    app.add_handler(CommandHandler("settarget", set_target_command))
     app.add_handler(
         CallbackQueryHandler(
             attendance_button_callback,
             pattern=r"^att\|(Present|Absent)\|\d+\|\d{4}-\d{2}-\d{2}$",
         )
     )
+    app.add_handler(
+        CallbackQueryHandler(
+            edit_attendance_callback,
+            pattern=r"^(hist_pick_\d+|hist_set_\d+_(Present|Absent|Cancelled)|hist_del_\d+|hist_cancel)$",
+        )
+    )
+
+    # Analytics handlers
+    app.add_handler(CommandHandler("report", report_command))
+    app.add_handler(CommandHandler("monthly", monthly_command))
+    app.add_handler(CommandHandler("settarget", set_target_command))
 
     # Background scheduler jobs (using local system timezone)
     local_tz = datetime.now().astimezone().tzinfo

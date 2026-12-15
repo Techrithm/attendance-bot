@@ -113,3 +113,130 @@ def get_today_schedule_with_status(
         ).fetchall()
 
     return [dict(row) for row in rows]
+
+def get_attendance_history(user_id: int, limit: int = 10) -> List[Dict]:
+    """Fetch the most recent attendance records for a user, newest first."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT
+                id,
+                lecture_id,
+                lecture_date,
+                subject_name,
+                subject_code,
+                status,
+                marked_by
+            FROM attendance
+            WHERE user_id = ?
+            ORDER BY lecture_date DESC, id DESC
+            LIMIT ?;
+            """,
+            (user_id, limit),
+        ).fetchall()
+
+    return [dict(row) for row in rows]
+
+
+def get_attendance_record_by_id(
+    user_id: int, record_id: int
+) -> Optional[Dict]:
+    """Fetch a single attendance record by its ID for the given user."""
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT
+                id,
+                lecture_id,
+                lecture_date,
+                subject_name,
+                subject_code,
+                status,
+                marked_by
+            FROM attendance
+            WHERE user_id = ? AND id = ?;
+            """,
+            (user_id, record_id),
+        ).fetchone()
+
+    return dict(row) if row else None
+
+
+def update_attendance_status(
+    user_id: int, record_id: int, new_status: str
+) -> Optional[Dict]:
+    """Update an existing attendance record's status and mark it as manual."""
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            UPDATE attendance
+            SET status = ?, marked_by = 'manual', marked_at = CURRENT_TIMESTAMP
+            WHERE user_id = ? AND id = ?;
+            """,
+            (new_status, user_id, record_id),
+        )
+        if cursor.rowcount == 0:
+            return None
+
+    return get_attendance_record_by_id(user_id, record_id)
+
+
+def delete_attendance_record(user_id: int, record_id: int) -> bool:
+    """Permanently delete a single attendance record by ID."""
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            DELETE FROM attendance
+            WHERE user_id = ? AND id = ?;
+            """,
+            (user_id, record_id),
+        )
+        return cursor.rowcount > 0
+
+
+def mark_date_as_holiday(
+    user_id: int, day_name: str, lecture_date: str
+) -> List[Dict]:
+    """Mark all lectures scheduled on a given weekday/date as Cancelled."""
+    with get_connection() as conn:
+        lectures = conn.execute(
+            """
+            SELECT id, subject_name, subject_code, start_time, end_time
+            FROM lectures
+            WHERE user_id = ? AND day = ?
+            ORDER BY start_time ASC;
+            """,
+            (user_id, day_name),
+        ).fetchall()
+
+        if not lectures:
+            return []
+
+        for lec in lectures:
+            conn.execute(
+                """
+                INSERT INTO attendance (
+                    user_id,
+                    lecture_id,
+                    lecture_date,
+                    subject_name,
+                    subject_code,
+                    status,
+                    marked_by
+                )
+                VALUES (?, ?, ?, ?, ?, 'Cancelled', 'manual')
+                ON CONFLICT(user_id, lecture_id, lecture_date) DO UPDATE SET
+                    status = 'Cancelled',
+                    marked_by = 'manual',
+                    marked_at = CURRENT_TIMESTAMP;
+                """,
+                (
+                    user_id,
+                    lec["id"],
+                    lecture_date,
+                    lec["subject_name"],
+                    lec["subject_code"],
+                ),
+            )
+
+    return [dict(lec) for lec in lectures]
