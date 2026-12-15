@@ -39,7 +39,9 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         "/addlecture - Add a new lecture step by step\n"
         "/editlecture - Edit an existing lecture\n"
         "/deletelecture - Remove a lecture from your timetable\n"
-        "/cancel - Cancel an ongoing add/edit action"
+        "/cancel - Cancel an ongoing add/edit action\n\n"
+        "Attendance:\n"
+        "/today - View today's lectures and attendance status"
     )
     await update.message.reply_text(help_text)
 

@@ -11,6 +11,7 @@ from telegram.ext import (
     filters,
 )
 
+from bot.handlers.attendance import attendance_button_callback, today_command
 from bot.handlers.basic import (
     help_command,
     start_command,
@@ -24,7 +25,7 @@ from bot.handlers.timetable import (
     get_edit_lecture_handler,
     view_timetable,
 )
-
+from bot.scheduler.attendance_scheduler import check_and_send_attendance_prompts
 from database.db import init_db
 
 logging.basicConfig(
@@ -32,9 +33,6 @@ logging.basicConfig(
     level=logging.INFO,
 )
 logger = logging.getLogger(__name__)
-
-# Suppress HTTPX request URLs to prevent bot token exposure
-logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 async def post_init(application: Application) -> None:
@@ -47,6 +45,7 @@ async def post_init(application: Application) -> None:
         BotCommand("addlecture", "Add a new lecture"),
         BotCommand("editlecture", "Edit an existing lecture"),
         BotCommand("deletelecture", "Delete a lecture"),
+        BotCommand("today", "View today's lectures and attendance"),
         BotCommand("cancel", "Cancel current action"),
     ]
     await application.bot.set_my_commands(commands)
@@ -54,7 +53,7 @@ async def post_init(application: Application) -> None:
 
 
 def main() -> None:
-    """Load environment variables, wire up handlers, and start polling."""
+    """Load environment variables, initialize DB, wire handlers, and start polling."""
     load_dotenv()
     bot_token = os.getenv("BOT_TOKEN")
 
@@ -83,6 +82,23 @@ def main() -> None:
             delete_lecture_callback, pattern=r"^(del_lec_\d+|del_cancel)$"
         )
     )
+
+    # Attendance handlers
+    app.add_handler(CommandHandler("today", today_command))
+    app.add_handler(
+        CallbackQueryHandler(
+            attendance_button_callback,
+            pattern=r"^att\|(Present|Absent)\|\d+\|\d{4}-\d{2}-\d{2}$",
+        )
+    )
+
+    # Start the background attendance prompt checker (runs every 30 seconds)
+    app.job_queue.run_repeating(
+        check_and_send_attendance_prompts,
+        interval=30,
+        first=5,
+    )
+    logger.info("Automated attendance scheduler started.")
 
     # Fallback handler MUST remain last
     app.add_handler(MessageHandler(filters.COMMAND, unknown_command))
