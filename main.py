@@ -12,6 +12,11 @@ from telegram.ext import (
     filters,
 )
 
+from bot.handlers.analytics import (
+    monthly_command,
+    report_command,
+    set_target_command,
+)
 from bot.handlers.attendance import (
     attendance_button_callback,
     set_deadline_command,
@@ -54,7 +59,10 @@ async def post_init(application: Application) -> None:
         BotCommand("editlecture", "Edit an existing lecture"),
         BotCommand("deletelecture", "Delete a lecture"),
         BotCommand("today", "View today's lectures and attendance"),
+        BotCommand("report", "View attendance percentages and analytics"),
+        BotCommand("monthly", "View monthly attendance summary"),
         BotCommand("setdeadline", "Set auto-absent deadline in minutes"),
+        BotCommand("settarget", "Set required attendance percentage"),
         BotCommand("cancel", "Cancel current action"),
     ]
     await application.bot.set_my_commands(commands)
@@ -92,9 +100,12 @@ def main() -> None:
         )
     )
 
-    # Attendance handlers
+    # Attendance and analytics handlers
     app.add_handler(CommandHandler("today", today_command))
+    app.add_handler(CommandHandler("report", report_command))
+    app.add_handler(CommandHandler("monthly", monthly_command))
     app.add_handler(CommandHandler("setdeadline", set_deadline_command))
+    app.add_handler(CommandHandler("settarget", set_target_command))
     app.add_handler(
         CallbackQueryHandler(
             attendance_button_callback,

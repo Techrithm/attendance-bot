@@ -125,3 +125,26 @@ def get_all_users() -> List[Dict]:
             """
         ).fetchall()
     return [dict(row) for row in rows]        
+
+def get_user_target_percentage(user_id: int) -> float:
+    """Return a user's required attendance target percentage (default 75.0)."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT target_percentage FROM users WHERE user_id = ?;",
+            (user_id,),
+        ).fetchone()
+    return float(row["target_percentage"]) if row else 75.0
+
+
+def update_user_target_percentage(user_id: int, percentage: float) -> None:
+    """Update a user's required attendance target percentage."""
+    ensure_user_exists(user_id)
+    with get_connection() as conn:
+        conn.execute(
+            """
+            UPDATE users
+            SET target_percentage = ?
+            WHERE user_id = ?;
+            """,
+            (percentage, user_id),
+        )
