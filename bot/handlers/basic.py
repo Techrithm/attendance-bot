@@ -46,9 +46,12 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         "/editattendance - Update or delete a past attendance record\n"
         "/holiday - Mark today (or YYYY-MM-DD) as a holiday / cancelled\n"
         "/setdeadline - Set auto-absent deadline in minutes\n\n"
-        "Analytics:\n"
+        "Analytics & Exports:\n"
         "/report - View overall and subject-wise attendance analytics\n"
         "/monthly - View monthly summary (e.g., /monthly or /monthly 2026-12)\n"
+        "/chart - Generate a visual subject-wise attendance bar chart\n"
+        "/exportcsv - Download your attendance log as a CSV file\n"
+        "/exportexcel - Download a multi-sheet Excel attendance report\n"
         "/settarget - Set required attendance percentage (default 75%)"
     )
     await update.message.reply_text(help_text)

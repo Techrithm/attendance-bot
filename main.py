@@ -13,6 +13,9 @@ from telegram.ext import (
 )
 
 from bot.handlers.analytics import (
+    chart_command,
+    export_csv_command,
+    export_excel_command,
     monthly_command,
     report_command,
     set_target_command,
@@ -71,6 +74,9 @@ async def post_init(application: Application) -> None:
         BotCommand("setdeadline", "Set auto-absent deadline in minutes"),
         BotCommand("settarget", "Set required attendance percentage"),
         BotCommand("cancel", "Cancel current action"),
+        BotCommand("chart", "View visual subject-wise attendance chart"),
+        BotCommand("exportcsv", "Export attendance records as CSV"),
+        BotCommand("exportexcel", "Export attendance report as Excel"),
     ]
     await application.bot.set_my_commands(commands)
     logger.info("Telegram command menu registered.")
@@ -130,6 +136,9 @@ def main() -> None:
     app.add_handler(CommandHandler("report", report_command))
     app.add_handler(CommandHandler("monthly", monthly_command))
     app.add_handler(CommandHandler("settarget", set_target_command))
+    app.add_handler(CommandHandler("chart", chart_command))
+    app.add_handler(CommandHandler("exportcsv", export_csv_command))
+    app.add_handler(CommandHandler("exportexcel", export_excel_command))
 
     # Background scheduler jobs (using local system timezone)
     local_tz = datetime.now().astimezone().tzinfo

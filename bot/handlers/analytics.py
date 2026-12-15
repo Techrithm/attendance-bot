@@ -9,6 +9,13 @@ from bot.services.analytics_service import (
 )
 from database.db import get_user_target_percentage, update_user_target_percentage
 
+from bot.services.export_service import (
+    cleanup_file,
+    export_attendance_csv,
+    export_attendance_excel,
+    generate_attendance_chart,
+)
+
 
 def _format_guidance(stats: dict) -> str:
     """Format safe-miss or recovery guidance for a subject or overall stats."""
@@ -156,3 +163,75 @@ async def set_target_command(
     await update.message.reply_text(
         f"Target attendance threshold updated to {target:.1f}%."
     )
+
+async def export_csv_command(
+    update: Update, context: ContextTypes.DEFAULT_TYPE
+) -> None:
+    """Generate and send the user's attendance history as a CSV file."""
+    user_id = update.effective_user.id
+    file_path = export_attendance_csv(user_id)
+
+    if not file_path:
+        await update.message.reply_text(
+            "No attendance records found to export."
+        )
+        return
+
+    try:
+        with open(file_path, "rb") as csv_file:
+            await update.message.reply_document(
+                document=csv_file,
+                filename="attendance_report.csv",
+                caption="Here is your attendance history in CSV format.",
+            )
+    finally:
+        cleanup_file(file_path)
+
+
+async def export_excel_command(
+    update: Update, context: ContextTypes.DEFAULT_TYPE
+) -> None:
+    """Generate and send a multi-sheet Excel attendance report."""
+    user_id = update.effective_user.id
+    target_pct = get_user_target_percentage(user_id)
+    file_path = export_attendance_excel(user_id, target_pct)
+
+    if not file_path:
+        await update.message.reply_text(
+            "No attendance records found to export."
+        )
+        return
+
+    try:
+        with open(file_path, "rb") as excel_file:
+            await update.message.reply_document(
+                document=excel_file,
+                filename="attendance_report.xlsx",
+                caption="Here is your Excel attendance report (Log + Subject Summary).",
+            )
+    finally:
+        cleanup_file(file_path)
+
+
+async def chart_command(
+    update: Update, context: ContextTypes.DEFAULT_TYPE
+) -> None:
+    """Generate and send a subject-wise attendance bar chart."""
+    user_id = update.effective_user.id
+    target_pct = get_user_target_percentage(user_id)
+    file_path = generate_attendance_chart(user_id, target_pct)
+
+    if not file_path:
+        await update.message.reply_text(
+            "Not enough conducted lecture data to generate a chart yet."
+        )
+        return
+
+    try:
+        with open(file_path, "rb") as chart_file:
+            await update.message.reply_photo(
+                photo=chart_file,
+                caption=f"Subject-wise attendance chart (Target: {target_pct:.1f}%).",
+            )
+    finally:
+        cleanup_file(file_path)
