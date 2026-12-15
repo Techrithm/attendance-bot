@@ -42,6 +42,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         "/cancel - Cancel an ongoing add/edit action\n\n"
         "Attendance:\n"
         "/today - View today's lectures and attendance status"
+        "/setdeadline - Set auto-absent deadline in minutes (e.g., /setdeadline 30)"
     )
     await update.message.reply_text(help_text)
 

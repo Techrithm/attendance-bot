@@ -1,5 +1,6 @@
 import logging
 import os
+from datetime import datetime, time as dt_time
 from dotenv import load_dotenv
 from telegram import BotCommand
 from telegram.ext import (
@@ -11,7 +12,11 @@ from telegram.ext import (
     filters,
 )
 
-from bot.handlers.attendance import attendance_button_callback, today_command
+from bot.handlers.attendance import (
+    attendance_button_callback,
+    set_deadline_command,
+    today_command,
+)
 from bot.handlers.basic import (
     help_command,
     start_command,
@@ -25,7 +30,10 @@ from bot.handlers.timetable import (
     get_edit_lecture_handler,
     view_timetable,
 )
-from bot.scheduler.attendance_scheduler import check_and_send_attendance_prompts
+from bot.scheduler.attendance_scheduler import (
+    check_and_send_attendance_prompts,
+    send_daily_summaries,
+)
 from database.db import init_db
 
 logging.basicConfig(
@@ -46,6 +54,7 @@ async def post_init(application: Application) -> None:
         BotCommand("editlecture", "Edit an existing lecture"),
         BotCommand("deletelecture", "Delete a lecture"),
         BotCommand("today", "View today's lectures and attendance"),
+        BotCommand("setdeadline", "Set auto-absent deadline in minutes"),
         BotCommand("cancel", "Cancel current action"),
     ]
     await application.bot.set_my_commands(commands)
@@ -85,6 +94,7 @@ def main() -> None:
 
     # Attendance handlers
     app.add_handler(CommandHandler("today", today_command))
+    app.add_handler(CommandHandler("setdeadline", set_deadline_command))
     app.add_handler(
         CallbackQueryHandler(
             attendance_button_callback,
@@ -92,13 +102,18 @@ def main() -> None:
         )
     )
 
-    # Start the background attendance prompt checker (runs every 30 seconds)
+    # Background scheduler jobs (using local system timezone)
+    local_tz = datetime.now().astimezone().tzinfo
     app.job_queue.run_repeating(
         check_and_send_attendance_prompts,
         interval=30,
         first=5,
     )
-    logger.info("Automated attendance scheduler started.")
+    app.job_queue.run_daily(
+        send_daily_summaries,
+        time=dt_time(hour=21, minute=0, tzinfo=local_tz),
+    )
+    logger.info("Automated attendance scheduler and daily summary job started.")
 
     # Fallback handler MUST remain last
     app.add_handler(MessageHandler(filters.COMMAND, unknown_command))

@@ -1,5 +1,6 @@
 import sqlite3
 from pathlib import Path
+from typing import Dict, List
 
 # Always store the SQLite file inside the database/ folder
 DB_PATH = Path(__file__).resolve().parent / "attendance.db"
@@ -89,3 +90,38 @@ def ensure_user_exists(user_id: int) -> None:
             """,
             (user_id, user_id, ""),
         )
+        
+def update_user_deadline(user_id: int, minutes: int) -> None:
+    """Update a user's attendance response deadline in minutes."""
+    ensure_user_exists(user_id)
+    with get_connection() as conn:
+        conn.execute(
+            """
+            UPDATE users
+            SET deadline_minutes = ?
+            WHERE user_id = ?;
+            """,
+            (minutes, user_id),
+        )
+
+
+def get_user_deadline(user_id: int) -> int:
+    """Return a user's configured response deadline in minutes (default 30)."""
+    with get_connection() as conn:
+        row = conn.execute(
+            "SELECT deadline_minutes FROM users WHERE user_id = ?;",
+            (user_id,),
+        ).fetchone()
+    return row["deadline_minutes"] if row else 30
+
+
+def get_all_users() -> List[Dict]:
+    """Return all registered users so scheduled jobs can notify each user."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT user_id, chat_id, first_name, deadline_minutes, target_percentage
+            FROM users;
+            """
+        ).fetchall()
+    return [dict(row) for row in rows]        
