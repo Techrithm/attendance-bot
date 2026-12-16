@@ -171,6 +171,9 @@ def main() -> None:
     logger.info("Bot is starting... Press Ctrl+C to stop.")
     app.run_polling()
 
+# Suppresses routine HTTPX request logs that display Telegram API URLs.
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 if __name__ == "__main__":
     main()
