@@ -240,3 +240,44 @@ def mark_date_as_holiday(
             )
 
     return [dict(lec) for lec in lectures]
+
+def upsert_manual_attendance(
+    user_id: int,
+    lecture_id: int,
+    lecture_date: str,
+    status: str,
+) -> Tuple[bool, str, Optional[Dict]]:
+    """Insert or update a manual attendance record for a scheduled lecture."""
+    lecture = get_lecture_by_id(user_id, lecture_id)
+    if not lecture:
+        return False, "Lecture not found in your timetable.", None
+
+    with get_connection() as conn:
+        conn.execute(
+            """
+            INSERT INTO attendance (
+                user_id,
+                lecture_id,
+                lecture_date,
+                subject_name,
+                subject_code,
+                status,
+                marked_by
+            )
+            VALUES (?, ?, ?, ?, ?, ?, 'manual')
+            ON CONFLICT(user_id, lecture_id, lecture_date) DO UPDATE SET
+                status = excluded.status,
+                marked_by = 'manual',
+                marked_at = CURRENT_TIMESTAMP;
+            """,
+            (
+                user_id,
+                lecture_id,
+                lecture_date,
+                lecture["subject_name"],
+                lecture["subject_code"],
+                status,
+            ),
+        )
+
+    return True, "Manual attendance saved.", lecture

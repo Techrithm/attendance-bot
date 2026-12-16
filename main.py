@@ -26,9 +26,12 @@ from bot.handlers.attendance import (
     edit_attendance_command,
     history_command,
     holiday_command,
+    mark_button_callback,
+    mark_command,
     set_deadline_command,
     today_command,
 )
+
 from bot.handlers.basic import (
     help_command,
     start_command,
@@ -66,6 +69,7 @@ async def post_init(application: Application) -> None:
         BotCommand("editlecture", "Edit an existing lecture"),
         BotCommand("deletelecture", "Delete a lecture"),
         BotCommand("today", "View today's lectures and attendance"),
+        BotCommand("mark", "Manually mark attendance for today or a date"),
         BotCommand("history", "View recent attendance history"),
         BotCommand("editattendance", "Edit or delete a past attendance record"),
         BotCommand("holiday", "Mark today or a date as holiday/cancelled"),
@@ -131,6 +135,14 @@ def main() -> None:
             pattern=r"^(hist_pick_\d+|hist_set_\d+_(Present|Absent|Cancelled)|hist_del_\d+|hist_cancel)$",
         )
     )
+
+    app.add_handler(CommandHandler("mark", mark_command))
+    app.add_handler(
+    CallbackQueryHandler(
+        mark_button_callback,
+        pattern=r"^(mark_pick\|\d+\|\d{4}-\d{2}-\d{2}|mark_set\|(Present|Absent|Cancelled)\|\d+\|\d{4}-\d{2}-\d{2}|mark_cancel)$",
+    )
+)
 
     # Analytics handlers
     app.add_handler(CommandHandler("report", report_command))

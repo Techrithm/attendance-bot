@@ -42,6 +42,7 @@ async def help_command(update: Update, context: ContextTypes.DEFAULT_TYPE) -> No
         "/cancel - Cancel an ongoing add/edit action\n\n"
         "Attendance & History:\n"
         "/today - View today's lectures and attendance status\n"
+        "/mark - Manually mark attendance for today or a date (e.g., /mark 2026-12-14)\n"
         "/history - View recent attendance records (e.g., /history 20)\n"
         "/editattendance - Update or delete a past attendance record\n"
         "/holiday - Mark today (or YYYY-MM-DD) as a holiday / cancelled\n"

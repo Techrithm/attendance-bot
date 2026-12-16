@@ -11,8 +11,9 @@ from bot.services.attendance_service import (
     mark_attendance,
     mark_date_as_holiday,
     update_attendance_status,
+    upsert_manual_attendance,
 )
-from bot.services.timetable_service import format_time_12h
+from bot.services.timetable_service import format_time_12h, get_lecture_by_id
 from database.db import get_user_deadline, update_user_deadline
 
 
@@ -313,3 +314,133 @@ async def holiday_command(
 
     lines.append("\nCancelled classes do not affect your attendance percentage.")
     await update.message.reply_text("\n".join(lines))
+
+async def mark_command(
+    update: Update, context: ContextTypes.DEFAULT_TYPE
+) -> None:
+    """Show scheduled lectures for today (or YYYY-MM-DD) to mark attendance manually."""
+    user_id = update.effective_user.id
+
+    if context.args:
+        date_str = context.args[0].strip()
+        try:
+            target_dt = datetime.strptime(date_str, "%Y-%m-%d")
+        except ValueError:
+            await update.message.reply_text(
+                "Invalid date format. Use YYYY-MM-DD (for example, /mark 2026-12-14)."
+            )
+            return
+    else:
+        target_dt = datetime.now()
+        date_str = target_dt.strftime("%Y-%m-%d")
+
+    day_name = target_dt.strftime("%A")
+    lectures = get_today_schedule_with_status(user_id, day_name, date_str)
+
+    if not lectures:
+        await update.message.reply_text(
+            f"No lectures are scheduled on {day_name} ({date_str})."
+        )
+        return
+
+    buttons = [
+        [
+            InlineKeyboardButton(
+                f"{format_time_12h(lec['start_time'])} - "
+                f"{lec['subject_name']} [{lec['status']}]",
+                callback_data=f"mark_pick|{lec['id']}|{date_str}",
+            )
+        ]
+        for lec in lectures
+    ]
+    buttons.append([InlineKeyboardButton("Cancel", callback_data="mark_cancel")])
+
+    await update.message.reply_text(
+        f"Select a lecture on {day_name} ({date_str}) to mark attendance:",
+        reply_markup=InlineKeyboardMarkup(buttons),
+    )
+
+
+async def mark_button_callback(
+    update: Update, context: ContextTypes.DEFAULT_TYPE
+) -> None:
+    """Handle lecture selection and Present/Absent/Cancelled buttons for /mark."""
+    query = update.callback_query
+    await query.answer()
+
+    data = query.data
+    user_id = update.effective_user.id
+
+    if data == "mark_cancel":
+        await query.edit_message_text("Manual marking cancelled.")
+        return
+
+    # Step 1: User picked a lecture -> show Present / Absent / Cancelled buttons
+    if data.startswith("mark_pick|"):
+        _, lecture_id_str, date_str = data.split("|")
+        lecture_id = int(lecture_id_str)
+        lec = get_lecture_by_id(user_id, lecture_id)
+
+        if not lec:
+            await query.edit_message_text("That lecture no longer exists.")
+            return
+
+        keyboard = InlineKeyboardMarkup(
+            [
+                [
+                    InlineKeyboardButton(
+                        "Present",
+                        callback_data=f"mark_set|Present|{lecture_id}|{date_str}",
+                    ),
+                    InlineKeyboardButton(
+                        "Absent",
+                        callback_data=f"mark_set|Absent|{lecture_id}|{date_str}",
+                    ),
+                ],
+                [
+                    InlineKeyboardButton(
+                        "Cancelled",
+                        callback_data=f"mark_set|Cancelled|{lecture_id}|{date_str}",
+                    ),
+                    InlineKeyboardButton("Cancel", callback_data="mark_cancel"),
+                ],
+            ]
+        )
+
+        await query.edit_message_text(
+            f"Mark Attendance\n\n"
+            f"Subject: {lec['subject_name']} ({lec['subject_code']})\n"
+            f"Time: {format_time_12h(lec['start_time'])} - "
+            f"{format_time_12h(lec['end_time'])}\n"
+            f"Date: {date_str}\n\n"
+            "Select status:",
+            reply_markup=keyboard,
+        )
+        return
+
+    # Step 2: User selected Present, Absent, or Cancelled -> save via UPSERT
+    if data.startswith("mark_set|"):
+        _, status, lecture_id_str, date_str = data.split("|")
+        lecture_id = int(lecture_id_str)
+
+        success, message, lec = upsert_manual_attendance(
+            user_id=user_id,
+            lecture_id=lecture_id,
+            lecture_date=date_str,
+            status=status,
+        )
+
+        if not success:
+            await query.edit_message_text(message)
+            return
+
+        # Cancel any pending auto-absent timer for this lecture and date
+        job_name = build_deadline_job_name(user_id, lecture_id, date_str)
+        for job in context.job_queue.get_jobs_by_name(job_name):
+            job.schedule_removal()
+
+        await query.edit_message_text(
+            f"Manual Attendance Saved: {status}\n\n"
+            f"Subject: {lec['subject_name']} ({lec['subject_code']})\n"
+            f"Date: {date_str}"
+        )
