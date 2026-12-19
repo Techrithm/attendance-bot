@@ -177,7 +177,7 @@ smart-attendance-bot/
    - Copy `.env.example` to `.env`.
    - Create a bot via `@BotFather` on Telegram and add your token to `.env`:
      ```env
-     BOT_TOKEN=your_actual_bot_token
+     BOT_TOKEN=your_actual_telegram_bot_token
      ```
 
 ---
